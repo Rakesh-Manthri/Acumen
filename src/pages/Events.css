@@ -1,0 +1,959 @@
+/* ============================================
+   Events — The Event Library
+   Books stand spine-out on a shelf; only the
+   event name shows. Pulling one out opens it:
+   poster on the left page, description right.
+   ============================================ */
+
+.library {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --paper: #fbf7ec;
+  --paper-edge: #e7ddc8;
+  --ink: #2b2620;
+
+  min-height: 100vh;
+  padding: 8.5rem 1.5rem 5rem;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 30%, rgba(255, 255, 255, 0.75), transparent 70%),
+    var(--bg-primary);
+  overflow-x: hidden;
+}
+
+.library__header {
+  text-align: center;
+  margin-bottom: 3.5rem;
+}
+
+.library__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent-muted);
+  margin-bottom: 1rem;
+}
+
+.library__title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.library__hint {
+  margin-top: 0.9rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+/* ---------- The shelf ---------- */
+
+.shelf {
+  width: min(1020px, 100%);
+  margin: 0 auto;
+}
+
+.shelf__books {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(4px, 1vw, 10px);
+  padding: 0 clamp(0.5rem, 4vw, 3.5rem);
+  /* Back panel of the rack */
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.045), rgba(0, 0, 0, 0) 55%),
+    repeating-linear-gradient(90deg, transparent 0 118px, rgba(0, 0, 0, 0.035) 118px 119px);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: inset 0 18px 24px -18px rgba(43, 38, 32, 0.35);
+}
+
+.shelf__board {
+  height: 16px;
+  background: linear-gradient(180deg, #4a3b2c, #2e241a 55%, #1f1811);
+  border-radius: 3px;
+  box-shadow:
+    0 22px 34px -12px rgba(43, 38, 32, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.shelf__caption {
+  margin-top: 1.4rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent-muted);
+}
+
+/* ---------- A book on the shelf (spine only) ---------- */
+
+.book {
+  flex: 0 1 var(--book-width);
+  width: var(--book-width);
+  height: var(--book-height);
+  max-height: 58vh;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: book-settle 550ms var(--ease-out) both;
+  animation-delay: var(--book-delay);
+}
+
+@keyframes book-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.book__spine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 1.1rem 0 1rem;
+  overflow: hidden;
+  border-radius: 5px 7px 3px 3px;
+  color: var(--book-ink);
+  background:
+    /* cloth texture */
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px),
+    /* rounded spine shading: dark hinge, lit centre, dark edge */
+    linear-gradient(90deg, rgba(0, 0, 0, 0.34), rgba(255, 255, 255, 0.13) 22%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.22) 88%, rgba(0, 0, 0, 0.42)),
+    var(--book-bg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -10px 14px -8px rgba(0, 0, 0, 0.45),
+    0 2px 5px rgba(43, 38, 32, 0.25);
+  transform-origin: 50% 100%;
+  transition:
+    transform 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+}
+
+/* gilt bands near head and tail of the spine */
+.book__spine::before,
+.book__spine::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 5px;
+  border-top: 1px solid var(--book-accent);
+  border-bottom: 1px solid var(--book-accent);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.book__spine::before { top: 2.6rem; }
+.book__spine::after { bottom: 2.4rem; }
+
+.book__number {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--book-accent);
+}
+
+.book__title {
+  writing-mode: vertical-rl;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(1rem, 2.2vw, 1.28rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.book__mark {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--book-accent);
+  opacity: 0.9;
+}
+
+/* Pull the book part-way out of the rack */
+@media (hover: hover) and (pointer: fine) {
+  .book:hover .book__spine {
+    transform: translateY(-20px) rotate(-1.1deg);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -10px 14px -8px rgba(0, 0, 0, 0.45),
+      0 18px 26px -10px rgba(43, 38, 32, 0.5);
+  }
+}
+
+.book:focus-visible {
+  outline: none;
+}
+.book:focus-visible .book__spine {
+  transform: translateY(-20px) rotate(-1.1deg);
+  box-shadow:
+    0 0 0 2px var(--bg-primary),
+    0 0 0 4px var(--ink),
+    0 18px 26px -10px rgba(43, 38, 32, 0.5);
+}
+
+.book:active .book__spine {
+  transform: translateY(-8px) scale(0.985);
+  transition-duration: 120ms;
+}
+
+/* The drawn book leaves its gap in the rack; the flying spine
+   clone takes its place, so the original vanishes instantly. */
+.book--drawn {
+  pointer-events: none;
+}
+.book--drawn .book__spine {
+  opacity: 0;
+  transition: none;
+}
+
+/* ---------- The open book ---------- */
+
+.reader {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+  perspective: 1600px;
+}
+
+/* Backdrop is its own layer so it can fade without fading the book */
+.reader::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 23, 17, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.reader--drawing::before {
+  animation: backdrop-in 480ms var(--ease-out) both;
+}
+
+.reader--closing::before {
+  animation: backdrop-out 880ms var(--ease-out) both;
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes backdrop-out {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Drawing the book out of the rack ---------- */
+
+/* The spine, cloned at its exact shelf position */
+.drawing-spine {
+  position: fixed;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 24px 24px rgba(28, 23, 17, 0.45));
+}
+
+.drawing-spine .book__spine {
+  transition: none;
+}
+
+/* Pull out toward the viewer, then fly to the centre turning
+   edge-on as the cover takes over. */
+.reader--drawing .drawing-spine {
+  animation: spine-draw 760ms var(--ease-in-out) both;
+}
+
+@keyframes spine-draw {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  32% {
+    transform: translate(0, 46px) rotate(-2.5deg) scale(1.14);
+    opacity: 1;
+  }
+  68% {
+    transform:
+      translate(calc(var(--dx) * 0.7), calc(var(--dy) * 0.7 + 26px))
+      rotate(-1deg) rotateY(-52deg) scale(1.45);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotateY(-88deg) scale(1.85);
+    opacity: 0;
+  }
+}
+
+/* Closing: the spine flies back and slots into its gap */
+.reader--closing .drawing-spine {
+  animation: spine-return 700ms var(--ease-in-out) 160ms both;
+}
+
+@keyframes spine-return {
+  0% {
+    transform: translate(var(--dx), var(--dy)) rotateY(-88deg) scale(1.85);
+    opacity: 0;
+  }
+  28% {
+    transform:
+      translate(calc(var(--dx) * 0.68), calc(var(--dy) * 0.68 + 26px))
+      rotate(-1deg) rotateY(-48deg) scale(1.42);
+    opacity: 1;
+  }
+  72% {
+    transform: translate(0, 46px) rotate(-2.5deg) scale(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+/* The closed book arriving at the centre, cover first.
+   It sits over the right half of where the spread will be, so
+   flipping the cover around its left edge lands it exactly on
+   the poster page. */
+.drawing-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  perspective: 1600px;
+}
+
+.drawing-cover__book {
+  width: min(490px, 47vw);
+  height: min(600px, 78vh);
+  transform-style: preserve-3d;
+  /* No filter here: it would flatten the 3D flip and break
+     backface-visibility. Shadow lives on the faces instead. */
+  animation: cover-arrive 440ms var(--ease-out) 460ms both;
+}
+
+@keyframes cover-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(50%) translateY(22px) rotateY(56deg) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(50%) translateY(0) rotateY(0deg) scale(1);
+  }
+}
+
+.drawing-cover__flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: 0% 50%;
+  animation: cover-flip 620ms var(--ease-in-out) 920ms both;
+}
+
+@keyframes cover-flip {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(-180deg);
+    opacity: 0;
+  }
+}
+
+.drawing-cover__front,
+.drawing-cover__back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 34px 50px -12px rgba(28, 23, 17, 0.55);
+}
+
+/* Swap faces at the edge-on midpoint of the flip — belt and
+   braces alongside backface-visibility, which flattening
+   ancestors can defeat. */
+.drawing-cover__front {
+  animation: cover-front-face 620ms linear 920ms both;
+}
+
+.drawing-cover__back {
+  animation: cover-back-face 620ms linear 920ms both;
+}
+
+@keyframes cover-front-face {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes cover-back-face {
+  0%, 49% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+
+.drawing-cover__front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2.6rem 2rem;
+  text-align: center;
+  color: var(--book-ink);
+  border-radius: 4px 12px 12px 4px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.34), rgba(255, 255, 255, 0.1) 14%, transparent 30%),
+    var(--book-bg);
+}
+
+/* gilt frame on the cover */
+.drawing-cover__front::before {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  border: 1px solid var(--book-accent);
+  border-radius: 3px 9px 9px 3px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.drawing-cover__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--book-accent);
+}
+
+.drawing-cover__title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.drawing-cover__date {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+/* Inside of the cover: the poster page it lands on */
+.drawing-cover__back {
+  transform: rotateY(180deg);
+  padding: clamp(1.1rem, 3vw, 2rem);
+  border-radius: 12px 4px 4px 12px;
+  background: var(--paper);
+}
+
+.drawing-cover__back-fallback {
+  position: absolute;
+  inset: clamp(1.1rem, 3vw, 2rem);
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  text-align: center;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--book-ink);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.14), transparent 55%),
+    var(--book-bg);
+}
+
+.drawing-cover__back img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 1px solid rgba(43, 38, 32, 0.18);
+}
+
+.open-book {
+  position: relative;
+  width: min(980px, 100%);
+  perspective: 1800px;
+}
+
+.open-book__spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--paper);
+  border-radius: 6px 14px 14px 6px;
+  box-shadow:
+    0 40px 80px -20px rgba(0, 0, 0, 0.55),
+    0 12px 28px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transform: translateY(36px) scale(0.94);
+}
+
+/* stacked page edges under the spread */
+.open-book__spread::before,
+.open-book__spread::after {
+  content: '';
+  position: absolute;
+  inset: 4px -4px -4px 4px;
+  z-index: -1;
+  background: var(--paper-edge);
+  border-radius: 6px 14px 14px 6px;
+}
+.open-book__spread::after {
+  inset: 8px -8px -8px 8px;
+  opacity: 0.6;
+}
+
+/* The spread is revealed underneath as the cover flips onto it */
+.reader--drawing .open-book__spread {
+  animation: spread-reveal 380ms var(--ease-out) 1020ms both;
+}
+
+.reader--open .open-book__spread {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.reader--closing .open-book__spread {
+  animation: spread-close 340ms var(--ease-in-out) both;
+}
+
+@keyframes spread-reveal {
+  /* Opaque from the first frame — a translucent spread ghosts
+     the shelf through the pages. The flipping cover masks the pop. */
+  0% {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(30px) scale(0.95);
+  }
+  2% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes spread-close {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(28px) scale(0.95);
+  }
+}
+
+/* Controls wait until the book is open */
+.reader--drawing .reader__close,
+.reader--drawing .reader__nav,
+.reader--closing .reader__close,
+.reader--closing .reader__nav {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reader__close,
+.reader__nav {
+  transition: opacity 260ms var(--ease-out);
+}
+
+.page {
+  min-height: min(600px, 78vh);
+  animation: page-in 420ms var(--ease-out) both;
+}
+
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Left page — the poster, printed as a plate */
+.page--poster {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.1rem, 3vw, 2rem);
+  border-radius: 6px 0 0 6px;
+  background:
+    linear-gradient(90deg, transparent 88%, rgba(43, 38, 32, 0.14)),
+    var(--paper);
+  transform-origin: 100% 50%;
+}
+
+.page__poster-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(43, 38, 32, 0.18);
+  box-shadow: 0 6px 18px rgba(43, 38, 32, 0.18);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.14), transparent 55%),
+    var(--book-bg);
+}
+
+.page__poster-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  text-align: center;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--book-ink);
+}
+
+.page--poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.page--poster figcaption {
+  padding-top: 0.85rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a7d68;
+}
+
+/* Right page — the description */
+.page--text {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.6rem, 4vw, 3rem);
+  border-radius: 0 14px 14px 0;
+  background:
+    linear-gradient(270deg, transparent 88%, rgba(43, 38, 32, 0.14)),
+    var(--paper);
+  transform-origin: 0% 50%;
+  color: var(--ink);
+}
+
+/* Page content fades in as the cover lands */
+.reader--drawing .page {
+  animation-delay: 1080ms;
+}
+
+.page__chapter {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #9a7b4f;
+}
+
+.page__title {
+  margin-top: 0.9rem;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.08;
+}
+
+.page__description {
+  margin-top: 1.2rem;
+  font-size: 1.02rem;
+  line-height: 1.75;
+  color: #4c4438;
+}
+
+.page__meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+  margin-top: auto;
+  padding-top: 2rem;
+}
+
+.page__meta dt {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #9a8c74;
+  margin-bottom: 0.35rem;
+}
+
+.page__meta dd {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.8rem;
+}
+
+.page__put-back {
+  padding: 0.85rem 0.4rem;
+  border: none;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #6b5f4c;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color 180ms ease, transform 140ms var(--ease-out);
+}
+.page__put-back:hover { color: var(--ink); }
+.page__put-back:active { transform: scale(0.97); }
+
+.reader__close {
+  position: absolute;
+  top: -0.9rem;
+  right: -0.9rem;
+  z-index: 2;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1px solid rgba(43, 38, 32, 0.12);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  transition: transform 160ms var(--ease-out), opacity 260ms var(--ease-out);
+}
+.reader__close:hover { transform: scale(1.06); }
+.reader__close:active { transform: scale(0.95); }
+
+.reader__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+  margin-top: 1.6rem;
+  color: rgba(251, 247, 236, 0.85);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+}
+
+.reader__nav button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(251, 247, 236, 0.35);
+  border-radius: 100px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 180ms ease, transform 140ms var(--ease-out);
+}
+.reader__nav button:hover { background: rgba(251, 247, 236, 0.14); }
+.reader__nav button:active { transform: scale(0.96); }
+
+/* ---------- Small screens: one page at a time ---------- */
+
+@media (max-width: 720px) {
+  .library {
+    padding: 7rem 0.75rem 4rem;
+  }
+
+  .library__header {
+    margin-bottom: 2.4rem;
+  }
+
+  .shelf__books {
+    gap: 3px;
+    padding: 0 0.35rem;
+  }
+
+  /* Every book the same height and width on mobile */
+  .book {
+    flex: 1 1 0;
+    width: auto;
+    height: min(320px, 52vh);
+    max-height: none;
+  }
+
+  .book__title {
+    font-size: 0.92rem;
+  }
+
+  .reader {
+    padding: 0.9rem;
+    place-items: start center;
+  }
+
+  .open-book__spread {
+    grid-template-columns: 1fr;
+    border-radius: 10px;
+  }
+
+  .page {
+    min-height: 0;
+  }
+
+  .page--poster {
+    border-radius: 10px 10px 0 0;
+    background:
+      linear-gradient(180deg, transparent 88%, rgba(43, 38, 32, 0.12)),
+      var(--paper);
+  }
+
+  .page__poster-frame {
+    aspect-ratio: 4 / 3;
+    flex: none;
+  }
+
+  .page--text {
+    border-radius: 0 0 10px 10px;
+    background:
+      linear-gradient(0deg, transparent 90%, rgba(43, 38, 32, 0.1)),
+      var(--paper);
+  }
+
+  /* The book opens vertically on mobile: the cover hinges at
+     the top and flips upward, matching the stacked pages
+     (poster above, description below). */
+  .drawing-cover__book {
+    width: min(86vw, 420px);
+    height: min(70vh, 560px);
+    animation-name: cover-arrive-mobile;
+  }
+
+  .drawing-cover__flip {
+    transform-origin: 50% 0%;
+    animation-name: cover-flip-vertical;
+  }
+
+  .drawing-cover__front {
+    border-radius: 12px;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px),
+      linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(255, 255, 255, 0.1) 12%, transparent 26%),
+      var(--book-bg);
+  }
+
+  .drawing-cover__front::before {
+    border-radius: 9px;
+  }
+
+  .drawing-cover__back {
+    transform: rotateX(180deg);
+    border-radius: 12px;
+  }
+
+  /* Horizontal crease where the two stacked pages meet */
+  .page--poster {
+    box-shadow: inset 0 -22px 22px -20px rgba(43, 38, 32, 0.4);
+  }
+
+  .page--text {
+    box-shadow: inset 0 22px 22px -20px rgba(43, 38, 32, 0.4);
+  }
+
+  /* Stacked spread waits until the cover is mostly flipped */
+  .reader--drawing .open-book__spread {
+    animation-delay: 1140ms;
+  }
+
+  .reader--drawing .page {
+    animation-delay: 1200ms;
+  }
+
+  .page__meta {
+    margin-top: 1.6rem;
+  }
+
+  .reader__close {
+    top: 0.6rem;
+    right: 0.6rem;
+  }
+}
+
+@keyframes cover-arrive-mobile {
+  from {
+    opacity: 0;
+    transform: translateY(28px) rotateX(24deg) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+/* Cover lifts from its bottom edge and flips up over the top */
+@keyframes cover-flip-vertical {
+  0% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateX(180deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book,
+  .page {
+    animation: none;
+  }
+
+  .drawing-spine,
+  .drawing-cover {
+    display: none;
+  }
+
+  .book__spine {
+    transition: opacity 200ms ease;
+    transform: none;
+  }
+}

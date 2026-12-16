@@ -1,232 +1,302 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { EVENTS } from '../data/events';
+import './Events.css';
 
-const EVENTS = [
-  { id: 1, title: 'Opening Ceremony', subtitle: 'April 16 | 09:00 AM', img: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80' },
-  { id: 2, title: 'Code Genesis', subtitle: 'April 16 | 12:00 PM', img: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&q=80' },
-  { id: 3, title: 'Cyber Defense', subtitle: 'April 17 | 10:00 AM', img: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&q=80' },
-  { id: 4, title: 'AI Hackathon', subtitle: 'April 17 | 02:00 PM', img: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&q=80' },
-  { id: 5, title: 'Web3 Summit', subtitle: 'April 18 | 11:00 AM', img: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&q=80' },
-  { id: 6, title: 'Robotics Expo', subtitle: 'April 19 | 09:00 AM', img: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&q=80' },
-  { id: 7, title: 'Closing Gala', subtitle: 'April 19 | 06:00 PM', img: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&q=80' }
-];
+// Drawing sequence: spine pulls out of the rack and flies to the
+// centre, the closed cover turns to face you, then flips open onto
+// the spread. Closing runs the flight back into the gap.
+const DRAW_MS = 1560;
+const RETURN_MS = 880;
+
+const prefersReducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Where a book sits on the shelf, and how far its centre is from
+// the centre of the screen — the flight path for drawing it out.
+const measureBook = (bookRefs, index) => {
+  const rect = bookRefs.current[index]?.getBoundingClientRect();
+  if (!rect) return null;
+  return {
+    left: rect.left,
+    top: rect.top,
+    width: rect.width,
+    height: rect.height,
+    dx: window.innerWidth / 2 - (rect.left + rect.width / 2),
+    dy: window.innerHeight / 2 - (rect.top + rect.height / 2),
+  };
+};
 
 export default function Events() {
-  const containerRef = useRef(null);
-  const [scrollX, setScrollX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const startX = useRef(0);
-  const prevScrollX = useRef(0);
-  const isDraggingRef = useRef(false);
+  const [selectedIndex, setSelectedIndex] = useState(null);
+  // 'drawing' | 'open' | 'closing'
+  const [stage, setStage] = useState(null);
+  const [origin, setOrigin] = useState(null);
+  const bookRefs = useRef([]);
+  const closeRef = useRef(null);
+  const timers = useRef([]);
 
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  const selected = selectedIndex === null ? null : EVENTS[selectedIndex];
 
-  const itemWidth = isMobile ? 210 : 360;
-  const gap = isMobile ? 130 : 180;
+  const later = (fn, ms) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  };
 
-  const animatedScrollX = useRef(0);
-  const targetScrollX = useRef(0);
+  const clearTimers = () => {
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current = [];
+  };
 
-  useEffect(() => {
-    let animationFrameId;
-    const renderLoop = () => {
-      if (!isDraggingRef.current) {
-        targetScrollX.current += isMobile ? 0.8 : 1.2;
-      }
-      animatedScrollX.current += (targetScrollX.current - animatedScrollX.current) * 0.08;
-      setScrollX(animatedScrollX.current);
-      animationFrameId = requestAnimationFrame(renderLoop);
-    };
-    renderLoop();
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [isMobile]);
+  const openBook = (index) => {
+    clearTimers();
+    setOrigin(measureBook(bookRefs, index));
+    setSelectedIndex(index);
+    if (prefersReducedMotion()) {
+      setStage('open');
+      return;
+    }
+    setStage('drawing');
+    later(() => setStage('open'), DRAW_MS);
+  };
+
+  const closeBook = () => {
+    if (stage === 'closing' || selectedIndex === null) return;
+    clearTimers();
+    if (prefersReducedMotion()) {
+      setSelectedIndex(null);
+      setStage(null);
+      bookRefs.current[selectedIndex]?.focus({ preventScroll: true });
+      return;
+    }
+    // Re-measure: the gap may have moved if the page scrolled.
+    setOrigin(measureBook(bookRefs, selectedIndex));
+    setStage('closing');
+    later(() => {
+      setSelectedIndex(null);
+      setStage(null);
+      bookRefs.current[selectedIndex]?.focus({ preventScroll: true });
+    }, RETURN_MS);
+  };
+
+  const stepBook = (delta) => {
+    if (stage !== 'open') return;
+    setSelectedIndex((current) =>
+      current === null ? current : (current + delta + EVENTS.length) % EVENTS.length,
+    );
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    const pending = timers.current;
+    return () => pending.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
-  const handlePointerDown = (e) => {
-    setIsDragging(true);
-    isDraggingRef.current = true;
-    startX.current = e.clientX || (e.touches && e.touches[0].clientX);
-    prevScrollX.current = targetScrollX.current;
-  };
+  const onKeyDown = useEffectEvent((event) => {
+    if (event.key === 'Escape') closeBook();
+    if (event.key === 'ArrowRight') stepBook(1);
+    if (event.key === 'ArrowLeft') stepBook(-1);
+  });
 
-  const handlePointerMove = (e) => {
-    if (!isDraggingRef.current) return;
-    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-    const delta = clientX - startX.current;
-    const dragMultiplier = isMobile ? 1.0 : 1.5;
-    targetScrollX.current = prevScrollX.current - delta * dragMultiplier;
-  };
+  useEffect(() => {
+    if (!selected) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (stage === 'open') closeRef.current?.focus({ preventScroll: true });
 
-  const handlePointerUp = () => {
-    setIsDragging(false);
-    isDraggingRef.current = false;
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selected, stage]);
+
+  const spineVars = selected && {
+    '--book-bg': selected.spine.bg,
+    '--book-ink': selected.spine.ink,
+    '--book-accent': selected.spine.accent,
   };
 
   return (
-    <div style={{
-      minHeight: isMobile ? '100vh' : '110vh',
-      width: '100vw',
-      display: 'flex',
-      flexDirection: 'column',
-      backgroundColor: '#F1EFE9', // Light Theme Background
-      position: 'relative',
-      overflowX: 'hidden',
-      overflowY: isMobile ? 'hidden' : 'auto',
-      paddingTop: '6rem'
-    }}>
-      {/* Subtle Background Accent */}
-      <div style={{
-        position: 'absolute',
-        top: '30%', left: '50%',
-        transform: 'translate(-50%, -50%)',
-        width: '70vmax', height: '70vmax',
-        background: 'radial-gradient(circle, rgba(0,0,0,0.02) 0%, transparent 60%)',
-        pointerEvents: 'none',
-        zIndex: 0,
-      }} />
+    <main className="library">
+      <header className="library__header">
+        <p className="library__eyebrow">Acumen IT 2026 · Event Schedule</p>
+        <h1 className="library__title">The Event Library</h1>
+        <p className="library__hint">Pull a book from the shelf to open it.</p>
+      </header>
 
-      <h1 style={{
-        marginTop: '2rem',
-        marginBottom: '-5rem',
-        textAlign: 'center',
-        fontFamily: 'var(--font-display)',
-        fontSize: 'clamp(2.5rem, 6vw, 4.5rem)',
-        fontWeight: 800,
-        color: '#000000', // Sharp Black
-        letterSpacing: '-0.02em',
-        zIndex: 2,
-        position: 'relative'
-      }}>
-        Event Schedule
-      </h1>
-
-      <div
-        ref={containerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        onTouchStart={handlePointerDown}
-        onTouchMove={handlePointerMove}
-        onTouchEnd={handlePointerUp}
-        style={{
-          height: '600px',
-          width: '100%',
-          position: 'relative',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: isDragging ? 'grabbing' : 'grab',
-          touchAction: isMobile ? 'none' : 'pan-y',
-          zIndex: 2
-        }}
+      <section
+        className={`shelf${selected ? ' shelf--has-drawn' : ''}`}
+        aria-label="Events on the shelf"
       >
-        {EVENTS.map((event, index) => {
-          const loopLength = EVENTS.length * gap;
-          const targetXPosition = index * gap;
-          const rawDistance = animatedScrollX.current - targetXPosition;
-          const wrappedDistance = ((rawDistance + loopLength / 2) % loopLength + loopLength) % loopLength - loopLength / 2;
-
-          const normalizedDistance = wrappedDistance / gap;
-          const absDist = Math.abs(normalizedDistance);
-
-          const baseSpread = isMobile ? 140 : 280;
-          const exponentialShift = baseSpread * Math.log(1 + absDist * 1.5);
-          const translateX = Math.sign(normalizedDistance) * -exponentialShift;
-
-          const scale = Math.max(0, 1 - absDist * 0.1 - Math.pow(absDist, 1.4) * 0.1);
-          const zIndex = 100 - Math.round(absDist * 10);
-          const opacity = absDist >= 2.5 ? Math.max(0, 1 - (absDist - 2.5) * 2) : 1;
-
-          const clipY = Math.min(30, Math.pow(absDist, 1.4) * 7);
-          const clipPath = `inset(${clipY}% 0% round 24px)`; // Increased roundness for light theme
-
-          // Smoother lighting for light theme
-          const brightness = Math.max(0.6, 1 - absDist * 0.2);
-
-          return (
-            <div
+        <div className="shelf__books">
+          {EVENTS.map((event, index) => (
+            <button
               key={event.id}
+              ref={(node) => {
+                bookRefs.current[index] = node;
+              }}
+              type="button"
+              className={`book${index === selectedIndex ? ' book--drawn' : ''}`}
               style={{
-                position: 'absolute',
-                width: `${itemWidth}px`,
-                height: `${itemWidth * 1.3}px`,
-                transform: `translateX(${translateX}px) scale(${scale})`,
-                opacity: opacity,
-                zIndex: zIndex,
-                willChange: 'transform, opacity, clip-path',
-                pointerEvents: isDragging ? 'none' : 'auto'
+                '--book-bg': event.spine.bg,
+                '--book-ink': event.spine.ink,
+                '--book-accent': event.spine.accent,
+                '--book-height': `${event.height}px`,
+                '--book-width': `${event.width}px`,
+                '--book-delay': `${index * 45}ms`,
+              }}
+              onClick={() => openBook(index)}
+              aria-haspopup="dialog"
+              aria-label={`Open ${event.title}, ${event.dateLabel}`}
+            >
+              <span className="book__spine">
+                <span className="book__number">{String(index + 1).padStart(2, '0')}</span>
+                <span className="book__title">{event.title}</span>
+                <span className="book__mark" aria-hidden="true" />
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="shelf__board" aria-hidden="true" />
+        <p className="shelf__caption" aria-hidden="true">
+          {EVENTS.length} volumes · April 16–19
+        </p>
+      </section>
+
+      {selected && (
+        <div
+          className={`reader reader--${stage}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selected.title} details`}
+          onClick={closeBook}
+        >
+          {/* The spine itself, pulled out of the rack and flown to
+              the centre (and back again on close). */}
+          {origin && stage !== 'open' && (
+            <div
+              className="drawing-spine"
+              aria-hidden="true"
+              style={{
+                ...spineVars,
+                left: `${origin.left}px`,
+                top: `${origin.top}px`,
+                width: `${origin.width}px`,
+                height: `${origin.height}px`,
+                '--dx': `${origin.dx}px`,
+                '--dy': `${origin.dy}px`,
               }}
             >
-              <div style={{
-                position: 'relative',
-                width: '100%',
-                height: '100%',
-                clipPath: clipPath,
-                overflow: 'hidden',
-                backgroundColor: '#ffffff', // White base for images
-                boxShadow: absDist < 0.5 ? '0 30px 60px rgba(0,0,0,0.12)' : 'none',
-                filter: `brightness(${brightness})`,
-                transition: 'filter 0.3s ease'
-              }}>
-                <img
-                  src={event.img}
-                  alt={event.title}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    pointerEvents: 'none',
-                    userSelect: 'none'
-                  }}
-                  draggable={false}
-                />
-              </div>
+              <span className="book__spine">
+                <span className="book__number">
+                  {String(selectedIndex + 1).padStart(2, '0')}
+                </span>
+                <span className="book__title">{selected.title}</span>
+                <span className="book__mark" />
+              </span>
+            </div>
+          )}
 
-              {/* Light Theme Metadata Block */}
-              <div style={{
-                position: 'absolute',
-                bottom: isMobile ? '-4.5rem' : '-5.5rem',
-                left: 0,
-                width: '100%',
-                textAlign: 'center',
-                opacity: absDist < 0.6 ? 1 - absDist * 1.8 : 0,
-                transform: `translateY(${absDist * 12}px)`,
-                pointerEvents: 'none'
-              }}>
-                <div style={{
-                  fontFamily: 'var(--font-display)',
-                  color: '#000000', // Black text
-                  fontSize: isMobile ? '1.25rem' : '1.75rem',
-                  fontWeight: 800,
-                  letterSpacing: '-0.01em'
-                }}>
-                  {event.title}
+          {/* The closed cover turning to face you, then flipping
+              open onto the spread. */}
+          {stage === 'drawing' && (
+            <div className="drawing-cover" aria-hidden="true" style={spineVars}>
+              <div className="drawing-cover__book">
+                <div className="drawing-cover__flip">
+                <div className="drawing-cover__front">
+                  <span className="drawing-cover__eyebrow">Acumen IT 2026</span>
+                  <span className="drawing-cover__title">{selected.title}</span>
+                  <span className="drawing-cover__date">{selected.dateLabel}</span>
                 </div>
-                <div style={{
-                  fontFamily: 'var(--font-mono)',
-                  color: '#666666', // Muted Grey
-                  fontSize: isMobile ? '0.75rem' : '0.85rem',
-                  marginTop: '0.4rem',
-                  letterSpacing: '0.2em',
-                  fontWeight: 600,
-                  textTransform: 'uppercase'
-                }}>
-                  {event.subtitle}
+                <div className="drawing-cover__back">
+                  <span className="drawing-cover__back-fallback">{selected.title}</span>
+                  <img
+                    src={selected.poster}
+                    alt=""
+                    onError={(event) => {
+                      event.currentTarget.style.display = 'none';
+                    }}
+                  />
+                </div>
                 </div>
               </div>
             </div>
-          )
-        })}
-      </div>
-    </div>
-  )
+          )}
+
+          <div className="open-book" onClick={(event) => event.stopPropagation()}>
+            <div className="open-book__spread" key={selected.id}>
+              <figure className="page page--poster" style={spineVars}>
+                <div className="page__poster-frame">
+                  <span className="page__poster-fallback" aria-hidden="true">
+                    {selected.title}
+                  </span>
+                  <img
+                    src={selected.poster}
+                    alt={`${selected.title} poster`}
+                    onError={(event) => {
+                      event.currentTarget.style.display = 'none';
+                    }}
+                  />
+                </div>
+                <figcaption>
+                  {selected.title} · {selected.dateLabel}
+                </figcaption>
+              </figure>
+
+              <article className="page page--text">
+                <p className="page__chapter">
+                  Chapter {String(selectedIndex + 1).padStart(2, '0')} of{' '}
+                  {String(EVENTS.length).padStart(2, '0')}
+                </p>
+                <h2 className="page__title">{selected.title}</h2>
+                <p className="page__description">{selected.description}</p>
+
+                <dl className="page__meta">
+                  <div>
+                    <dt>Date &amp; time</dt>
+                    <dd>{selected.dateLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>Venue</dt>
+                    <dd>Vasavi College of Engineering</dd>
+                  </div>
+                </dl>
+
+                <div className="page__actions">
+                  <Link className="btn-primary" to="/register">
+                    Register
+                  </Link>
+                  <button type="button" className="page__put-back" onClick={closeBook}>
+                    Put it back
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <button
+              ref={closeRef}
+              type="button"
+              className="reader__close"
+              onClick={closeBook}
+              aria-label="Close book and return it to the shelf"
+            >
+              ×
+            </button>
+
+            <div className="reader__nav">
+              <button type="button" onClick={() => stepBook(-1)} aria-label="Previous event">
+                ← Prev
+              </button>
+              <span aria-hidden="true">
+                {selectedIndex + 1} / {EVENTS.length}
+              </span>
+              <button type="button" onClick={() => stepBook(1)} aria-label="Next event">
+                Next →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
 }
