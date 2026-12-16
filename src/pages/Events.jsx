@@ -1,232 +1,167 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+import {
+  PiArrowLeft, PiArrowRight, PiArrowUpRight, PiAtom, PiBookOpen,
+  PiCalendarBlank, PiClock, PiCode, PiGlobe, PiRobot, PiShieldCheck,
+  PiSparkle, PiSunHorizon, PiX,
+} from 'react-icons/pi'
+import './Events.css'
 
-const EVENTS = [
-  { id: 1, title: 'Opening Ceremony', subtitle: 'April 16 | 09:00 AM', img: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80' },
-  { id: 2, title: 'Code Genesis', subtitle: 'April 16 | 12:00 PM', img: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&q=80' },
-  { id: 3, title: 'Cyber Defense', subtitle: 'April 17 | 10:00 AM', img: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&q=80' },
-  { id: 4, title: 'AI Hackathon', subtitle: 'April 17 | 02:00 PM', img: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&q=80' },
-  { id: 5, title: 'Web3 Summit', subtitle: 'April 18 | 11:00 AM', img: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&q=80' },
-  { id: 6, title: 'Robotics Expo', subtitle: 'April 19 | 09:00 AM', img: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&q=80' },
-  { id: 7, title: 'Closing Gala', subtitle: 'April 19 | 06:00 PM', img: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&q=80' }
-];
+const events = [
+  {
+    title: 'Opening Ceremony', day: 16, time: '09:00 AM',
+    photo: 'photo-1540575467063-178a50c2df87.jpg',
+    description: 'Meet the people behind Acumen IT and get a first look at the four days ahead. Find out which challenges, talks and exhibitions you want to explore first.',
+    color: '#8c3031', icon: PiSunHorizon,
+  },
+  {
+    title: 'Code Genesis', day: 16, time: '12:00 PM',
+    photo: 'photo-1550751827-4bd374c3f58b.jpg',
+    description: 'Start with a problem and a blank editor. Work through the edge cases, test your logic and see how efficiently you can turn an idea into working code.',
+    color: '#244d43', icon: PiCode,
+  },
+  {
+    title: 'Cyber Defense', day: 17, time: '10:00 AM',
+    photo: 'photo-1526374965328-7f61d4dc18c5.jpg',
+    description: 'What does a security incident look like from the inside? Read the signs of suspicious activity and explore how defenders keep systems and data safe.',
+    color: '#294363', icon: PiShieldCheck,
+  },
+  {
+    title: 'AI Hackathon', day: 17, time: '02:00 PM',
+    photo: 'photo-1677442136019-21780ecad995.jpg',
+    description: 'Pick a problem that matters to you and build an AI prototype to tackle it. Try it on real examples and show what your model gets right and where it still needs work.',
+    color: '#c78a33', icon: PiAtom,
+  },
+  {
+    title: 'Web3 Summit', day: 18, time: '11:00 AM',
+    photo: 'photo-1639762681485-074b7f938ba0.jpg',
+    description: 'Who owns the data in a decentralized app? Explore how blockchains and smart contracts change the way people share information and build trust online.',
+    color: '#503557', icon: PiGlobe,
+  },
+  {
+    title: 'Robotics Expo', day: 19, time: '09:00 AM',
+    photo: 'photo-1485827404703-89b55fcc595e.jpg',
+    description: 'See student-built robots in motion. Meet their makers and discover how sensors, moving parts and a few lines of code come together to guide each machine.',
+    color: '#276066', icon: PiRobot,
+  },
+  {
+    title: 'Closing Gala', day: 19, time: '06:00 PM',
+    photo: 'photo-1511578314322-379afb476865.jpg',
+    description: 'Come back together for the final evening of Acumen IT. Celebrate the projects, the people and the unexpected moments that made these four days memorable.',
+    color: '#a44429', icon: PiSparkle,
+  },
+]
+
+function LibraryNav() {
+  return (
+    <nav className="library-nav" aria-label="Main">
+      <Link className="library-brand" to="/">
+        <PiBookOpen aria-hidden="true" /> Acumen IT
+      </Link>
+      <NavLink to="/" end>Home</NavLink>
+      <NavLink to="/events">Events</NavLink>
+      <NavLink className="library-register" to="/register">
+        Register <PiArrowUpRight aria-hidden="true" />
+      </NavLink>
+    </nav>
+  )
+}
+
+function EventBook({ event }) {
+  const Icon = event.icon
+  return (
+    <div className="book-spread" style={{ '--cloth': event.color }}>
+      <div className="book-poster" aria-hidden="true">
+        <img src={`/events/${event.photo}`} alt="" />
+        <span>Acumen IT 2026</span>
+        <strong>{event.title}</strong>
+      </div>
+      <article className="book-details" aria-live="polite">
+        <Icon aria-hidden="true" />
+        <h2 id="event-name">{event.title}</h2>
+        <div className="book-schedule">
+          <span><PiCalendarBlank aria-hidden="true" /> April {event.day}, 2026</span>
+          <span><PiClock aria-hidden="true" /> {event.time}</span>
+        </div>
+        <p>{event.description}</p>
+      </article>
+    </div>
+  )
+}
 
 export default function Events() {
-  const containerRef = useRef(null);
-  const [scrollX, setScrollX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const startX = useRef(0);
-  const prevScrollX = useRef(0);
-  const isDraggingRef = useRef(false);
+  const dialog = useRef(null)
+  const [selected, setSelected] = useState(null)
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+    window.scrollTo(0, 0)
+  }, [])
 
-  const itemWidth = isMobile ? 210 : 360;
-  const gap = isMobile ? 130 : 180;
+  function openBook(index, spine) {
+    const rect = spine.getBoundingClientRect()
+    const reader = dialog.current
+    reader.style.setProperty('--from-x', `${rect.left + rect.width / 2 - window.innerWidth / 2}px`)
+    reader.style.setProperty('--from-y', `${rect.top + rect.height / 2 - window.innerHeight / 2}px`)
+    setSelected(index)
+    reader.showModal()
+  }
 
-  const animatedScrollX = useRef(0);
-  const targetScrollX = useRef(0);
-
-  useEffect(() => {
-    let animationFrameId;
-    const renderLoop = () => {
-      if (!isDraggingRef.current) {
-        targetScrollX.current += isMobile ? 0.8 : 1.2;
-      }
-      animatedScrollX.current += (targetScrollX.current - animatedScrollX.current) * 0.08;
-      setScrollX(animatedScrollX.current);
-      animationFrameId = requestAnimationFrame(renderLoop);
-    };
-    renderLoop();
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [isMobile]);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
-  const handlePointerDown = (e) => {
-    setIsDragging(true);
-    isDraggingRef.current = true;
-    startX.current = e.clientX || (e.touches && e.touches[0].clientX);
-    prevScrollX.current = targetScrollX.current;
-  };
-
-  const handlePointerMove = (e) => {
-    if (!isDraggingRef.current) return;
-    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-    const delta = clientX - startX.current;
-    const dragMultiplier = isMobile ? 1.0 : 1.5;
-    targetScrollX.current = prevScrollX.current - delta * dragMultiplier;
-  };
-
-  const handlePointerUp = () => {
-    setIsDragging(false);
-    isDraggingRef.current = false;
-  };
+  function browse(step) {
+    setSelected(current => (current + step + events.length) % events.length)
+  }
 
   return (
-    <div style={{
-      minHeight: isMobile ? '100vh' : '110vh',
-      width: '100vw',
-      display: 'flex',
-      flexDirection: 'column',
-      backgroundColor: '#F1EFE9', // Light Theme Background
-      position: 'relative',
-      overflowX: 'hidden',
-      overflowY: isMobile ? 'hidden' : 'auto',
-      paddingTop: '6rem'
-    }}>
-      {/* Subtle Background Accent */}
-      <div style={{
-        position: 'absolute',
-        top: '30%', left: '50%',
-        transform: 'translate(-50%, -50%)',
-        width: '70vmax', height: '70vmax',
-        background: 'radial-gradient(circle, rgba(0,0,0,0.02) 0%, transparent 60%)',
-        pointerEvents: 'none',
-        zIndex: 0,
-      }} />
+    <div className="event-library">
+      <LibraryNav />
+      <main>
+        <header>
+          <h1>Event <em>Library</em></h1>
+          <p>Select a book to explore an event</p>
+        </header>
 
-      <h1 style={{
-        marginTop: '2rem',
-        marginBottom: '-5rem',
-        textAlign: 'center',
-        fontFamily: 'var(--font-display)',
-        fontSize: 'clamp(2.5rem, 6vw, 4.5rem)',
-        fontWeight: 800,
-        color: '#000000', // Sharp Black
-        letterSpacing: '-0.02em',
-        zIndex: 2,
-        position: 'relative'
-      }}>
-        Event Schedule
-      </h1>
+        <div className="bookshelf">
+          <div className="book-row">
+            {events.map((event, index) => (
+              <button
+                className="book-spine"
+                style={{ '--cloth': event.color }}
+                aria-expanded={selected === index}
+                key={event.title}
+                aria-haspopup="dialog"
+                onClick={e => openBook(index, e.currentTarget)}
+              >
+                <span>{event.title}</span>
+                <event.icon aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <div className="shelf-board" />
+        </div>
+      </main>
 
-      <div
-        ref={containerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        onTouchStart={handlePointerDown}
-        onTouchMove={handlePointerMove}
-        onTouchEnd={handlePointerUp}
-        style={{
-          height: '600px',
-          width: '100%',
-          position: 'relative',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: isDragging ? 'grabbing' : 'grab',
-          touchAction: isMobile ? 'none' : 'pan-y',
-          zIndex: 2
+      <dialog
+        className="book-reader"
+        ref={dialog}
+        aria-labelledby="event-name"
+        onClose={() => setSelected(null)}
+        onClick={e => {
+          if (e.target === e.currentTarget) dialog.current.close()
+        }}
+        onKeyDown={e => {
+          if (e.key === 'ArrowLeft') browse(-1)
+          if (e.key === 'ArrowRight') browse(1)
         }}
       >
-        {EVENTS.map((event, index) => {
-          const loopLength = EVENTS.length * gap;
-          const targetXPosition = index * gap;
-          const rawDistance = animatedScrollX.current - targetXPosition;
-          const wrappedDistance = ((rawDistance + loopLength / 2) % loopLength + loopLength) % loopLength - loopLength / 2;
-
-          const normalizedDistance = wrappedDistance / gap;
-          const absDist = Math.abs(normalizedDistance);
-
-          const baseSpread = isMobile ? 140 : 280;
-          const exponentialShift = baseSpread * Math.log(1 + absDist * 1.5);
-          const translateX = Math.sign(normalizedDistance) * -exponentialShift;
-
-          const scale = Math.max(0, 1 - absDist * 0.1 - Math.pow(absDist, 1.4) * 0.1);
-          const zIndex = 100 - Math.round(absDist * 10);
-          const opacity = absDist >= 2.5 ? Math.max(0, 1 - (absDist - 2.5) * 2) : 1;
-
-          const clipY = Math.min(30, Math.pow(absDist, 1.4) * 7);
-          const clipPath = `inset(${clipY}% 0% round 24px)`; // Increased roundness for light theme
-
-          // Smoother lighting for light theme
-          const brightness = Math.max(0.6, 1 - absDist * 0.2);
-
-          return (
-            <div
-              key={event.id}
-              style={{
-                position: 'absolute',
-                width: `${itemWidth}px`,
-                height: `${itemWidth * 1.3}px`,
-                transform: `translateX(${translateX}px) scale(${scale})`,
-                opacity: opacity,
-                zIndex: zIndex,
-                willChange: 'transform, opacity, clip-path',
-                pointerEvents: isDragging ? 'none' : 'auto'
-              }}
-            >
-              <div style={{
-                position: 'relative',
-                width: '100%',
-                height: '100%',
-                clipPath: clipPath,
-                overflow: 'hidden',
-                backgroundColor: '#ffffff', // White base for images
-                boxShadow: absDist < 0.5 ? '0 30px 60px rgba(0,0,0,0.12)' : 'none',
-                filter: `brightness(${brightness})`,
-                transition: 'filter 0.3s ease'
-              }}>
-                <img
-                  src={event.img}
-                  alt={event.title}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    pointerEvents: 'none',
-                    userSelect: 'none'
-                  }}
-                  draggable={false}
-                />
-              </div>
-
-              {/* Light Theme Metadata Block */}
-              <div style={{
-                position: 'absolute',
-                bottom: isMobile ? '-4.5rem' : '-5.5rem',
-                left: 0,
-                width: '100%',
-                textAlign: 'center',
-                opacity: absDist < 0.6 ? 1 - absDist * 1.8 : 0,
-                transform: `translateY(${absDist * 12}px)`,
-                pointerEvents: 'none'
-              }}>
-                <div style={{
-                  fontFamily: 'var(--font-display)',
-                  color: '#000000', // Black text
-                  fontSize: isMobile ? '1.25rem' : '1.75rem',
-                  fontWeight: 800,
-                  letterSpacing: '-0.01em'
-                }}>
-                  {event.title}
-                </div>
-                <div style={{
-                  fontFamily: 'var(--font-mono)',
-                  color: '#666666', // Muted Grey
-                  fontSize: isMobile ? '0.75rem' : '0.85rem',
-                  marginTop: '0.4rem',
-                  letterSpacing: '0.2em',
-                  fontWeight: 600,
-                  textTransform: 'uppercase'
-                }}>
-                  {event.subtitle}
-                </div>
-              </div>
-            </div>
-          )
-        })}
-      </div>
+        <button className="reader-close" onClick={() => dialog.current.close()}>
+          <PiX aria-hidden="true" /> Back to shelf
+        </button>
+        {selected !== null && <EventBook event={events[selected]} />}
+        <div className="reader-controls">
+          <button aria-label="Previous event" onClick={() => browse(-1)}><PiArrowLeft /></button>
+          <span>{selected + 1} / {events.length}</span>
+          <button aria-label="Next event" onClick={() => browse(1)}><PiArrowRight /></button>
+        </div>
+      </dialog>
     </div>
   )
 }
