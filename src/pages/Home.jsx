@@ -1,9 +1,41 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import CountdownTimer from '../components/CountdownTimer'
 import Navbar from '../components/Navbar'
-import LogoScene from '../components/LogoScene'
-import Lanyard from '../components/Lanyard'
+
+const LogoScene = lazy(() => import('../components/LogoScene'))
+const Lanyard = lazy(() => import('../components/Lanyard'))
+
+// Keep graphics and physics out of the mobile and reduced-motion paths.
+const desktop = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
+function subscribeDesktop(listener) {
+  desktop.addEventListener('change', listener)
+  return () => desktop.removeEventListener('change', listener)
+}
+
+function ContactPass() {
+  const container = useRef(null)
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    observer.observe(container.current)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <div ref={container} style={{ width: '100%', maxWidth: '600px', height: '60vh', position: 'relative' }}>
+      {visible && (
+        <Suspense fallback={null}>
+          <Lanyard />
+          <div style={{ position: 'absolute', bottom: '5%', left: '50%', transform: 'translateX(-50%)', fontFamily: 'var(--font-mono)', fontSize: '0.6rem', color: '#999', letterSpacing: '0.2em', whiteSpace: 'nowrap' }}>
+            CLICK AND DRAG TO INTERACT
+          </div>
+        </Suspense>
+      )}
+    </div>
+  )
+}
 
 const mentors = [
   { name: 'Dr. S. V. Ramana', role: 'Principal', initial: 'R' },
@@ -66,61 +98,36 @@ function PersonCard({ name, role, initial }) {
 }
 
 export default function Home() {
-  const contentRef = useRef(null)
-
-  useEffect(() => {
-    const elements = contentRef.current?.querySelectorAll('.animate-in')
-    elements?.forEach((el, i) => {
-      el.style.opacity = '0'
-      el.style.transform = 'translateY(20px)'
-      setTimeout(() => {
-        el.style.transition = `opacity 0.8s ease ${i * 0.12}s, transform 0.8s ease ${i * 0.12}s`
-        el.style.opacity = '1'
-        el.style.transform = 'translateY(0)'
-        // 4500ms delay ensures particles form completely before text appears
-      }, 4500) 
-    })
-  }, [])
+  const isDesktop = useSyncExternalStore(subscribeDesktop, () => desktop.matches)
+  const [graphicsFailed, setGraphicsFailed] = useState(false)
+  const animated = isDesktop && !graphicsFailed
 
   return (
-    <main ref={contentRef} style={{ background: '#F1EFE9', color: '#1a1a1a', minHeight: '100vh', overflowX: 'hidden', position: 'relative' }}>
-      <Navbar />
-      
-      {/* 1. ANIMATION LAYER (Fixed in background) */}
-      <LogoScene />
+    <main style={{ background: '#F1EFE9', color: '#1a1a1a', minHeight: '100vh', overflowX: 'hidden', position: 'relative' }}>
+      <Navbar animatedHome={animated} />
+      {animated && (
+        <Suspense fallback={null}>
+          <LogoScene onFailure={setGraphicsFailed} />
+          <div aria-hidden="true" style={{ height: '100vh' }} />
+        </Suspense>
+      )}
 
-      {/* 2. HERO SPACER 
-          This creates the empty 100vh room where the big particle text 
-          forms. It is transparent to let the LogoScene show through.
-      */}
-      <section style={{ 
-        width: '100%', 
-        height: '100vh', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        background: 'transparent',
-        pointerEvents: 'none'
-      }} />
-
-      {/* 3. HERO CONTENT SECTION 
-          This section appears after the particles are formed.
-      */}
-      <section style={{ padding: '6rem 1.5rem', textAlign: 'center', position: 'relative', zIndex: 2 }}>
-        <div className="animate-in" style={{ letterSpacing: '0.4em', color: '#888', fontSize: '0.8rem', marginBottom: '1.5rem' }}>
+      <section style={{ padding: animated ? '6rem 1.5rem' : '10rem 1.5rem 2rem', textAlign: 'center', position: 'relative', zIndex: 2 }}>
+        <div style={{ letterSpacing: '0.4em', color: '#888', fontSize: '0.8rem', marginBottom: '1.5rem' }}>
           VASAVI COLLEGE OF ENGINEERING (A)
         </div>
-        <h1 className="animate-in" style={{ fontSize: 'clamp(2.5rem, 8vw, 4.5rem)', fontWeight: 800, lineHeight: 1.1, marginBottom: '2rem' }}>
+        <h1 style={{ fontSize: 'clamp(2.5rem, 8vw, 4.5rem)', fontWeight: 800, lineHeight: 1.1, marginBottom: '2rem' }}>
           Unleash the Future of <br/> Information Technology
         </h1>
-        <p className="animate-in" style={{ maxWidth: '650px', margin: '0 auto 3rem', color: '#555', fontSize: '1.2rem', lineHeight: 1.6 }}>
+        <p style={{ maxWidth: '650px', margin: '0 auto 3rem', color: '#555', fontSize: '1.2rem', lineHeight: 1.6 }}>
           Experience a day of intense competition, technical workshops, and innovative displays at the premier annual IT symposium.
         </p>
+        {!animated && <Link className="btn-primary" to="/events">Explore events</Link>}
       </section>
 
       {/* 4. COUNTDOWN SECTION */}
       <section style={{ padding: '4rem 1.5rem', position: 'relative', zIndex: 2 }}>
-        <div className="animate-in" style={{
+        <div style={{
           background: '#ffffff',
           borderRadius: '40px',
           padding: '4rem 2rem',
@@ -137,13 +144,13 @@ export default function Home() {
 
       {/* 5. THE TEAM SECTION */}
       <section style={{ padding: '8rem 1.5rem', position: 'relative', zIndex: 2 }}>
-        <div className="animate-in" style={{ textAlign: 'center', marginBottom: '5rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '5rem' }}>
           <h2 style={{ fontSize: '3.5rem', fontWeight: 800, letterSpacing: '-0.04em' }}>The Team</h2>
           <p style={{ color: '#888', fontSize: '1.1rem' }}>The minds driving Acumen IT 2026</p>
         </div>
 
         {/* SUB-SECTION: MENTORS */}
-        <div className="animate-in" style={{ marginBottom: '6rem' }}>
+        <div style={{ marginBottom: '6rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '3rem', justifyContent: 'center' }}>
             <div style={{ height: '1px', background: 'rgba(0,0,0,0.08)', flex: 1, maxWidth: '100px' }} />
             <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#888' }}>
@@ -157,7 +164,7 @@ export default function Home() {
         </div>
 
         {/* SUB-SECTION: COORDINATORS */}
-        <div className="animate-in">
+        <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '3rem', justifyContent: 'center' }}>
             <div style={{ height: '1px', background: 'rgba(0,0,0,0.08)', flex: 1, maxWidth: '100px' }} />
             <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: '#888' }}>
@@ -173,7 +180,7 @@ export default function Home() {
 
       {/* 6. CONTACT INTERACTION SECTION */}
       <section style={{ padding: '4rem 1.5rem', position: 'relative', zIndex: 2 }}>
-        <div className="animate-in" style={{ 
+        <div style={{
           display: 'flex', 
           flexWrap: 'wrap', 
           alignItems: 'center', 
@@ -185,16 +192,10 @@ export default function Home() {
           margin: '0 auto',
           boxShadow: '0 40px 100px rgba(0,0,0,0.04)',
         }}>
-          {/* LEFT: 3D INTERACTION */}
-          <div style={{ width: '100%', maxWidth: '600px', height: '60vh', position: 'relative' }}>
-            <Lanyard />
-            <div style={{ position: 'absolute', bottom: '5%', left: '50%', transform: 'translateX(-50%)', fontFamily: 'var(--font-mono)', fontSize: '0.6rem', color: '#999', letterSpacing: '0.2em', whiteSpace: 'nowrap' }}>
-              CLICK AND DRAG TO INTERACT
-            </div>
-          </div>
+          {animated && <ContactPass />}
 
           {/* RIGHT: CONTACT TEXT */}
-          <div style={{ maxWidth: '450px', padding: '2rem' }}>
+          <div style={{ maxWidth: '450px', padding: 'clamp(0px, 2vw, 2rem)' }}>
             <h2 style={{ fontSize: '3rem', fontWeight: 800, marginBottom: '1.5rem', letterSpacing: '-0.04em' }}>Get in touch.</h2>
             <p style={{ fontSize: '1rem', color: '#555', lineHeight: 1.6, marginBottom: '2.5rem' }}>
               Have questions about Acumen IT 2026? Reach out to our team or visit us at the IT Department, Vasavi College of Engineering.

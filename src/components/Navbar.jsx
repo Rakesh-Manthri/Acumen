@@ -1,42 +1,22 @@
 import { useState, useEffect } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 
-export default function Navbar() {
-  // Hook to get current URL path
-  const location = useLocation();
-  const isHomePage = location.pathname === '/';
-
+export default function Navbar({ animatedHome = false }) {
   const [isOpen, setIsOpen] = useState(false)
-  const [showBadge, setShowBadge] = useState(false)
-  const [isVisible, setIsVisible] = useState(!isHomePage);
-
-  // On home page: the pill background appears as you scroll
-  const badgeVisible = (!isHomePage || showBadge) && isVisible;
+  const [introDone, setIntroDone] = useState(false)
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 100)
+  const badgeVisible = !animatedHome || (introDone && scrolled)
 
   useEffect(() => {
-    if (isHomePage) {
-      const timer = setTimeout(() => setIsVisible(true), 4500);
-      return () => clearTimeout(timer);
-    } else {
-      setIsVisible(true);
+    if (!animatedHome) return
+    const handleScroll = () => setScrolled(window.scrollY > 100)
+    const timer = setTimeout(() => setIntroDone(true), 4500)
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('scroll', handleScroll)
     }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      // We reveal the pill early (100px) so the particles have a "dock" to fly into
-      setShowBadge(window.scrollY > 100);
-    }
-
-    if (isHomePage) {
-      window.addEventListener('scroll', handleScroll, { passive: true })
-      handleScroll(); 
-    } else {
-      setShowBadge(true)
-    }
-
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [isHomePage])
+  }, [animatedHome])
 
   return (
     <>
@@ -69,7 +49,7 @@ export default function Navbar() {
           fontSize: '1.6rem',
           letterSpacing: '0.2em',
           textTransform: 'uppercase',
-          opacity: isHomePage ? 0 : 1, 
+          opacity: animatedHome ? 0 : 1,
           transition: 'opacity 0.3s ease'
         }}>
           Acumen IT
