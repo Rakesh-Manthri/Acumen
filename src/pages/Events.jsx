@@ -31,7 +31,7 @@ const events = [
     title: 'AI Hackathon', day: 17, time: '02:00 PM',
     photo: 'photo-1677442136019-21780ecad995.jpg',
     description: 'Pick a problem that matters to you and build an AI prototype to tackle it. Try it on real examples and show what your model gets right and where it still needs work.',
-    color: '#c78a33', icon: PiAtom,
+    color: '#c78a33', foil: '#321b0b', icon: PiAtom,
   },
   {
     title: 'Web3 Summit', day: 18, time: '11:00 AM',
@@ -71,7 +71,12 @@ function LibraryNav() {
 function EventBook({ event }) {
   const Icon = event.icon
   return (
-    <div className="book-spread" style={{ '--cloth': event.color }}>
+    <div className="book-spread" style={{ '--cloth': event.color, '--foil': event.foil }}>
+      <div className="reader-cover" aria-hidden="true">
+        <span>Acumen IT 2026</span>
+        <Icon />
+        <strong>{event.title}</strong>
+      </div>
       <div className="book-poster" aria-hidden="true">
         <img src={`/events/${event.photo}`} alt="" />
         <span>Acumen IT 2026</span>
@@ -127,7 +132,7 @@ export default function Events() {
         className="book-reader"
         ref={dialog}
         aria-labelledby="event-name"
-        onClose={() => setSelected(null)}
+        onClose={e => { if (!e.currentTarget.open) setSelected(null) }}
         onClick={e => {
           if (e.target === e.currentTarget) dialog.current.close()
         }}

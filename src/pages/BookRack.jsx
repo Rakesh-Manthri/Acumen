@@ -17,6 +17,7 @@ function BookModel({ event, angle, front, open, onOpen }) {
         '--scale': front ? 1.06 : .92 + .08 * Math.cos(radians),
         '--pivot': `${yaw - angle}deg`,
         '--cloth': event.color,
+        '--foil': event.foil,
       }}
     >
       <div className="rack-pivot">

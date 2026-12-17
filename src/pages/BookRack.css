@@ -50,7 +50,6 @@
 }
 
 .rack-slot {
-  --gold: #ffdf9f;
   transform: rotateY(var(--orbit));
   transition: transform var(--turn);
 }
@@ -60,13 +59,12 @@
   transform: translateZ(var(--radius));
 }
 
-.rack-slot:nth-child(4) { --gold: #3f2212; }
-
 .rack-slot .book-model {
   width: var(--thickness);
   height: var(--height);
   margin-left: calc(var(--thickness) / -2);
-  color: var(--gold);
+  color: var(--foil);
+  -webkit-tap-highlight-color: transparent;
   transform: rotateY(var(--pivot)) scale3d(var(--scale), var(--scale), var(--scale));
   transition: transform var(--turn), translate .55s ease;
 }
