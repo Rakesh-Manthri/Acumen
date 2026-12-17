@@ -6,6 +6,7 @@ import {
   PiSparkle, PiSunHorizon, PiX,
 } from 'react-icons/pi'
 import './Events.css'
+import BookRack from './BookRack'
 
 const events = [
   {
@@ -116,27 +117,10 @@ export default function Events() {
       <main>
         <header>
           <h1>Event <em>Library</em></h1>
-          <p>Select a book to explore an event</p>
+          <p>Spin the rack or select a book to explore</p>
         </header>
 
-        <div className="bookshelf">
-          <div className="book-row">
-            {events.map((event, index) => (
-              <button
-                className="book-spine"
-                style={{ '--cloth': event.color }}
-                aria-expanded={selected === index}
-                key={event.title}
-                aria-haspopup="dialog"
-                onClick={e => openBook(index, e.currentTarget)}
-              >
-                <span>{event.title}</span>
-                <event.icon aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-          <div className="shelf-board" />
-        </div>
+        <BookRack events={events} selected={selected} onOpen={openBook} />
       </main>
 
       <dialog
